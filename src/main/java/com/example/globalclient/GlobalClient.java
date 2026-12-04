@@ -1459,6 +1459,56 @@ public class GlobalClient implements ClientModInitializer {
     }
 
     // ---- Sky (wijące się smugi świateł wysoko nad graczem) ----
+    private static int auraColor(float offset, int alpha) {
+        if (Cfg.auraRainbow) return rainbow(offset, alpha);
+        return (alpha << 24) | ((int) Cfg.auraR << 16) | ((int) Cfg.auraG << 8) | (int) Cfg.auraB;
+    }
+
+    // ---- Aura Runes (świecące kule krążące wokół gracza) ----
+    private static void drawAuraRunes(Matrix4f mat, PlayerEntity player, Vec3d pos, float camYaw) {
+        RenderSystem.disableDepthTest();
+        int count = (int) Cfg.auraCount;
+        double r = Cfg.auraRadius;
+        double t = System.currentTimeMillis() * 0.0012;
+        double rad = Math.toRadians(camYaw);
+        float rx = (float) -Math.cos(rad), rz = (float) -Math.sin(rad);
+
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        for (int i = 0; i < count; i++) {
+            double a = t + i * (2 * Math.PI / count);
+            double bob = Math.sin(t * 1.7 + i) * 0.15;
+            float cx = (float) (pos.x + Math.cos(a) * r);
+            float cz = (float) (pos.z + Math.sin(a) * r);
+            float cy = (float) (pos.y + player.getHeight() * 0.6 + bob);
+            int col = auraColor((float) (i / (double) count), 0xC0);
+            int glow = auraColor((float) (i / (double) count), 0x35);
+            billboard(b, mat, cx, cy, cz, rx, rz, 0.09f, col);
+            billboard(b, mat, cx, cy, cz, rx, rz, 0.22f, glow);
+        }
+        BufferRenderer.drawWithGlobalProgram(b.end());
+    }
+
+    // ---- Base Finder markers (pulsujący okrąg nad znalezionym skupiskiem) ----
+    private static void drawBaseMarkers(Matrix4f mat, Vec3d playerPos) {
+        RenderSystem.enableDepthTest();
+        RenderSystem.lineWidth(2.5f);
+        long t = System.currentTimeMillis();
+        for (BaseFinder.Found f : BaseFinder.results) {
+            if (f.pos.distanceTo(playerPos) > 80) continue;
+            double pulse = 0.9 + 0.1 * Math.sin(t * 0.004);
+            double r = Math.min(3.5, 1.2 + f.weight * 0.08) * pulse;
+            double y = f.pos.y + 0.1;
+            BufferBuilder b = Tessellator.getInstance()
+                    .begin(VertexFormat.DrawMode.DEBUG_LINE_STRIP, VertexFormats.POSITION_COLOR);
+            for (int i = 0; i <= SEG; i++) {
+                double a = i * 2 * Math.PI / SEG;
+                b.vertex(mat, (float) (f.pos.x + Math.cos(a) * r), (float) y, (float) (f.pos.z + Math.sin(a) * r))
+                        .color(0xFFFFD24A);
+            }
+            BufferRenderer.drawWithGlobalProgram(b.end());
+        }
+    }
+
     private static void drawSky(Matrix4f mat, Vec3d pos) {
         RenderSystem.disableDepthTest();
         RenderSystem.lineWidth(1.6f);
