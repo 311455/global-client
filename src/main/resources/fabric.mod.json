@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "globalclient",
+  "version": "1.0.0",
+  "name": "Global Client",
+  "description": "Client-side mod for singleplayer and your own server.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.globalclient.GlobalClient"] },
+  "mixins": ["globalclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
